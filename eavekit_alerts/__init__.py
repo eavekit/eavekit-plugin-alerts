@@ -16,8 +16,9 @@ class Quiet(BaseModel):
 class Alerts(Plugin):
     name = "alerts"
     title = "告警"
+    tags = ("通知", "后台")
     protocol = "0.1"
-    version = "0.2.4"
+    version = "0.2.5"
     project = "eavekit/eavekit-plugin-alerts"
     needs = ("people",)
     metadata = store.meta
