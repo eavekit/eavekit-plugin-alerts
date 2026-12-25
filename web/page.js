@@ -18,4 +18,23 @@ export const createPage = host => {
   })
 }
 
-export default host => definePlugin(alertsPlugin({ menus: [{ path: '/alerts', title: '告警', component: createPage(host) }] }))
+/** 现在有哪些问题，放在首页、侧边栏这些地方。放在每页最上面时，没有问题就不出现 */
+export const createNow = host => {
+  const alerts = createAlerts(host)
+  return page('alerts', '要处理的', {
+    small: true, state: { now: [] }, fresh: true, every: 300e3, again: () => host.changed?.('/alerts'),
+    load: async ({ s }) => { s.now = (await alerts.list()).filter(t => !t.quiet || t.quiet < Date.now()) },
+    view: k => k.s.now.length ? [
+      h('ul', k.s.now.map(t => k.row(t.key, t.text, `${ago(t.since)}开始`))),
+      host.go && h('div', { class: 'acts' }, k.button('去处理', () => { k.shut(); host.go('/alerts') }))
+    ] : !k.strip && k.none('一切正常')
+  })
+}
+
+export default host => definePlugin({
+  ...alertsPlugin({ menus: [{ path: '/alerts', title: '告警', component: createPage(host) }] }),
+  blocks: [
+    { id: 'all', path: '/alerts', fits: ['page', 'settings'], perm: 'alerts:read' },
+    { id: 'now', title: '要处理的', component: createNow(host), fits: ['home', 'side', 'notice', 'dialog'], at: ['home'], perm: 'alerts:read', order: 20 }
+  ]
+})

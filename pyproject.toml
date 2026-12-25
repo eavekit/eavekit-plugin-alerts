@@ -1,6 +1,6 @@
 [project]
 name = "eavekit-alerts"
-version = "0.2.3+eave"  # 发版改这里、插件类里的 version、web/package.json 和升级记录，测试会核对四处一样
+version = "0.2.4+eave"  # 发版改这里、插件类里的 version、web/package.json 和升级记录，测试会核对四处一样
 description = "例行检查和告警：每分钟看哪里不对，新出现的、没好的、好了的都说一声"
 readme = "README.md"
 requires-python = ">=3.12"
