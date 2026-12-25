@@ -8,24 +8,26 @@ from urllib.parse import urlsplit
 
 from sqlalchemy import delete, func, insert, select, update
 
-from .store import trouble
+from .store import past, trouble
 
 log = logging.getLogger("eavekit.alerts")
 DAY = 86_400
+KEEP = 90  # 好了的留几天
 
 
 def settle(db, found: dict[str, str], failed: list[str] = ()) -> list[str]:
     """把这一轮查到的 {编号: 说明} 和上一轮比，返回要通知的话：新出现的，一直没好满一天的，已经好了的。
+    说过先不提醒的，到时间之前不再催。
 
     failed 是这一轮没查成的插件，它们原来报的先留着，不当成好了。"""
-    old, now, say = {t.key: t for t in db.execute(select(trouble))}, int(time.time() * 1000), []
+    old, now, say = {t.key: t for t in db.execute(select(trouble))}, _ms(), []
     for key, text in found.items():
         key, text = key[:80], text[:500]
         row = old.pop(key, None)
         if row is None:
             db.execute(insert(trouble).values(key=key, text=text, since=now, told=now))
             say.append(text)
-        elif row.told <= now - DAY * 1000:
+        elif row.told <= now - DAY * 1000 and (row.quiet or 0) <= now:
             db.execute(update(trouble).where(trouble.c.key == key).values(text=text, told=now))
             say.append(f"还没好：{text}")
         elif row.text != text:
@@ -34,16 +36,36 @@ def settle(db, found: dict[str, str], failed: list[str] = ()) -> list[str]:
         if row.key.startswith(tuple(failed)):  # 编号都以插件名开头
             continue
         db.execute(delete(trouble).where(trouble.c.key == row.key))
+        db.execute(insert(past).values(text=row.text, since=row.since, ended=now))
+        db.execute(delete(past).where(past.c.ended < now - KEEP * DAY * 1000))
         say.append(f"已经好了：{row.text}")
     return say
 
 
+def _ms() -> int:
+    return int(time.time() * 1000)
+
+
 def count(db) -> int:
-    return db.scalar(select(func.count()).select_from(trouble))
+    """有几个要管的，说过先不提醒的不算。"""
+    return db.scalar(select(func.count()).select_from(trouble).where(func.coalesce(trouble.c.quiet, 0) <= _ms()))
 
 
 def now(db) -> list[dict]:
-    return [{"text": t.text, "since": t.since} for t in db.execute(select(trouble).order_by(trouble.c.since))]
+    at = _ms()
+    return [{"key": t.key, "text": t.text, "since": t.since, "quiet": t.quiet if (t.quiet or 0) > at else None}
+            for t in db.execute(select(trouble).order_by(trouble.c.since, trouble.c.key))]
+
+
+def quiet(db, key: str, hours: int) -> bool:
+    """这件事几小时内不再提醒，0 就是恢复提醒。没有这件事返回假。"""
+    until = _ms() + hours * 3_600_000 if hours else None
+    return db.execute(update(trouble).where(trouble.c.key == key).values(quiet=until)).rowcount == 1
+
+
+def gone(db, limit: int = 50) -> list[dict]:
+    """最近好了的，新的在前。"""
+    return [{"text": p.text, "since": p.since, "ended": p.ended} for p in db.execute(select(past).order_by(past.c.ended.desc(), past.c.id.desc()).limit(limit))]
 
 
 def days_left(host: str, port: int = 443, context: ssl.SSLContext | None = None) -> float:

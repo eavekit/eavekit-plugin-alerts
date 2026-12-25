@@ -9,3 +9,8 @@ test('取出问题', async () => {
   const items = [{ text: '硬盘快满', since: 1 }]
   assert.deepEqual(await createAlerts({ api: { get: async path => path === '/alerts' && { items } } }).list(), items)
 })
+test('先别提醒', async () => {
+  const sent = []
+  await createAlerts({ api: { post: async (...what) => sent.push(what) } }).quiet('disk', 24)
+  assert.deepEqual(sent, [['/alerts/quiet', { key: 'disk', hours: 24 }]])
+})

@@ -18,6 +18,9 @@ PG = os.environ.get("EAVEKIT_TEST_DB")
 class Me:
     id = 1
 
+    def __init__(self, perms=()):
+        self.perms = set(perms)
+
 
 class Site(Host):
     """请求头 x-can 写着有哪些权限，不带就是没登录。"""
@@ -52,12 +55,12 @@ class Site(Host):
                 raise HTTPException(401)
             if set(perms) - set(x_can.split()):
                 raise HTTPException(403)
-            return Me()
+            return Me(x_can.split())
 
         return Depends(who)
 
     def can(self, user, perm):
-        return True
+        return perm in user.perms
 
     def who_can(self, db, perm):
         return [1] if perm == "alerts:read" else []
@@ -89,4 +92,4 @@ def kit(site):
 def client(kit):
     app = FastAPI()
     app.include_router(kit.router())
-    return TestClient(app, headers={"x-can": "alerts:read"})
+    return TestClient(app, headers={"x-can": "alerts:read alerts:quiet"})

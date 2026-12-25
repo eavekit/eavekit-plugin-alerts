@@ -7,7 +7,7 @@ import threading
 import pytest
 from conftest import Me
 from eavekit import Kit, Plugin, check
-from sqlalchemy import update
+from sqlalchemy import text, update
 
 from eavekit_alerts import Alerts, service, store
 
@@ -71,8 +71,51 @@ def test_half_checked_round_does_not_count(round, kit, site):
     assert round(ZeroDivisionError()) == ["“别的”没查成，看看日志"]
     assert round(ZeroDivisionError()) == []
     with site.session() as db:
-        assert kit.slot("menu.badge", db, Me()) == [("alerts", 2)]
+        assert kit.slot("menu.badge", db, Me(["alerts:read"])) == [("alerts", 2)]
+        assert kit.slot("menu.badge", db, Me()) == [("alerts", 0)]
     assert round({}) == ["已经好了：硬盘快满", "已经好了：“别的”没查成，看看日志"]
+
+
+def test_quiet_for_a_while(round, kit, site, client):
+    round({"disk": "硬盘快满", "mail": "邮件发不出去"})
+    assert client.post("/alerts/quiet", json={"key": "disk", "hours": 48}).status_code == 200
+    items = {x["key"]: x["quiet"] for x in client.get("/alerts").json()["items"]}
+    assert items["disk"] and items["mail"] is None
+    with site.session() as db:
+        assert kit.slot("menu.badge", db, Me(["alerts:read"])) == [("alerts", 1)]
+    later(site, 25)
+    assert round({"disk": "硬盘更满了", "mail": "邮件发不出去"}) == ["还没好：邮件发不出去"]
+    client.post("/alerts/quiet", json={"key": "disk", "hours": 0})
+    assert round({"disk": "硬盘更满了", "mail": "邮件发不出去"}) == ["还没好：硬盘更满了"]
+    client.post("/alerts/quiet", json={"key": "disk", "hours": 48})
+    assert round({"mail": "邮件发不出去"}) == ["已经好了：硬盘更满了"]  # 好了还是说一声
+    assert client.post("/alerts/quiet", json={"key": "disk", "hours": 1}).status_code == 404
+    assert client.post("/alerts/quiet", json={"key": "mail", "hours": 1}, headers={"x-can": "alerts:read"}).status_code == 403
+
+
+def test_remembers_what_got_fixed(round, site, client):
+    round({"a": "甲"})
+    round({"b": "乙"})
+    round({})
+    got = client.get("/alerts/past").json()["items"]
+    assert [x["text"] for x in got] == ["乙", "甲"] and got[0]["ended"] >= got[0]["since"]
+    with site.session() as db:
+        db.execute(update(store.past).values(ended=1))
+        db.commit()
+    round({"c": "丙"})
+    round({})
+    assert [x["text"] for x in client.get("/alerts/past").json()["items"]] == ["丙"]  # 太久的清掉
+
+
+def test_old_table_goes_on(site):
+    """0.1.0 的表直接升上来，里面的问题还在。"""
+    with site.session() as db:
+        db.execute(text("CREATE TABLE trouble (key VARCHAR(80) PRIMARY KEY, text VARCHAR(500) NOT NULL, since BIGINT NOT NULL, told BIGINT NOT NULL)"))
+        db.execute(text("INSERT INTO trouble VALUES ('disk', '硬盘快满', 1, 1)"))
+        db.commit()
+    Kit(site, [Alerts()]).prepare()
+    with site.session() as db:
+        assert service.now(db) == [{"key": "disk", "text": "硬盘快满", "since": 1, "quiet": None}] and service.count(db) == 1
 
 
 def test_long_texts_fit(round):
@@ -97,6 +140,7 @@ def test_functions_do_not_commit(kit, site):
     with site.session() as db, check.no_commit(db):
         service.settle(db, {"x": "坏了"})
         assert service.count(db) == 1 and service.now(db)[0]["text"] == "坏了"
+        assert service.quiet(db, "x", 1) and service.gone(db) == []
 
 
 def test_certs(round, site, monkeypatch):
