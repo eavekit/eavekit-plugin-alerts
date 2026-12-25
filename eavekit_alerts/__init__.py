@@ -17,7 +17,8 @@ class Alerts(Plugin):
     name = "alerts"
     title = "告警"
     protocol = "0.1"
-    version = "0.2.2"
+    version = "0.2.3"
+    project = "eavekit/eavekit-plugin-alerts"
     needs = ("people",)
     metadata = store.meta
     permissions = (Permission("alerts:read", "看有哪些问题要处理", "告警"), Permission("alerts:quiet", "让一件事先别提醒", "告警"))

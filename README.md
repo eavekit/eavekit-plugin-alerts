@@ -28,6 +28,8 @@ kit = Kit(Site(), [Alerts()])
 2. 要通知到手机或邮箱，站点得有 `host.notify`，没有就只在页面上列出来。
 3. 要看证书，填 `alerts_` 开头的设置。
 
+页面用现成的：`import alerts from 'eavekit-alerts-web/page.js'`，把 `alerts(host)` 放进 `createKit` 的 `plugins`。装了插件管理的站点，在后台装上就有。
+
 要协议 0.1，SQLite 或 PostgreSQL 都行，不用参数。
 
 不要它：从清单里去掉，重启。不再列问题，也不发这类通知，别的照常。
@@ -74,6 +76,10 @@ kit = Kit(Site(), [Alerts()])
 去掉插件后表还在，重新装上后第一轮就会更新。不再要了，先备份，再删 `trouble` 和 `alerts_past` 两张表。
 
 ## 升级记录
+
+### 0.2.3
+
+后台有现成的告警页，装了插件管理的站点，装上就有。要框架 0.1.10。没有升级步骤，能直接退回 0.2.2。
 
 ### 0.2.2
 
