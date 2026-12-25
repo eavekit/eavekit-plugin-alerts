@@ -1,10 +1,10 @@
 // 现成的告警页，在后台安装时由插件管理加载。站点也可以不用它，照 index.js 自己写
 import { h } from 'vue'
-import { definePlugin } from 'eavekit-web'
 import { alertsPlugin, createAlerts } from './index.js'
-import { ago, page, stamp } from './parts.js'
+import { ago, inZone, page, stamp } from './parts.js'
 
 export const createPage = host => {
+  inZone(host)
   const alerts = createAlerts(host)
   const load = async ({ s }) => { [s.now, s.past] = await Promise.all([alerts.list(), alerts.past()]) }
   const hush = (k, t, hours) => async () => { await alerts.quiet(t.key, hours); await load(k); k.say(hours ? `${hours} 小时内不再提醒` : '照常提醒了') }
@@ -31,10 +31,9 @@ export const createNow = host => {
   })
 }
 
-export default host => definePlugin({
-  ...alertsPlugin({ menus: [{ path: '/alerts', title: '告警', component: createPage(host) }] }),
+export default host => alertsPlugin({
   blocks: [
-    { id: 'all', path: '/alerts', fits: ['page', 'settings'], perm: 'alerts:read' },
+    { id: 'all', path: '/alerts', title: '告警', component: createPage(host), fits: ['page', 'settings'], perm: 'alerts:read' },
     { id: 'now', title: '要处理的', component: createNow(host), fits: ['home', 'side', 'notice', 'dialog'], at: ['home'], perm: 'alerts:read', order: 20 }
   ]
 })

@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
+import { register } from 'node:module'
 import { test } from 'node:test'
-import { alertsPlugin, createAlerts } from './index.js'
+
+// 检查时不装 eavekit-web，给最小的替身。认不认得由框架那边拿真的再查一遍
+const stub = 'data:text/javascript,' + encodeURIComponent('export const definePlugin = x => x')
+register('data:text/javascript,' + encodeURIComponent(`export const resolve = (name, at, next) => name === 'eavekit-web' ? { url: ${JSON.stringify(stub)}, shortCircuit: true } : next(name, at)`))
+const { alertsPlugin, createAlerts } = await import('./index.js')
 
 test('报名字、版本和菜单', () => {
-  assert.deepEqual(alertsPlugin({ menus: [{ path: '/alerts' }] }), { name: 'alerts', protocol: '0.1', requires: [], menus: [{ path: '/alerts' }] })
+  assert.deepEqual(alertsPlugin({ blocks: [{ path: '/alerts' }] }), { name: 'alerts', protocol: '0.1', blocks: [{ path: '/alerts' }] })
 })
 test('取出问题', async () => {
   const items = [{ text: '硬盘快满', since: 1 }]
