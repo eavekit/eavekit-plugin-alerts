@@ -17,13 +17,13 @@ class Alerts(Plugin):
     name = "alerts"
     title = "告警"
     protocol = "0.1"
-    version = "0.2.1"
+    version = "0.2.2"
     needs = ("people",)
     metadata = store.meta
     permissions = (Permission("alerts:read", "看有哪些问题要处理", "告警"), Permission("alerts:quiet", "让一件事先别提醒", "告警"))
     settings = (
         Setting("alerts_sites", "看哪些网址的证书", "", "写 https:// 开头的网址，几个用逗号隔开，空着就不看"),
-        Setting("alerts_cert_days", "证书剩几天开始提醒", 14),
+        Setting("alerts_cert_days", "证书剩几天开始提醒", 14, "0 到 365", least=0, most=365),
         Setting("alerts_subject", "通知的标题", "有问题要看"),
     )
     tasks = (Task("例行检查", "look", 1),)
