@@ -29,7 +29,7 @@ def settle(db, found: dict[str, str], failed: list[str] = ()) -> list[str]:
             say.append(text)
         elif row.told <= now - DAY * 1000 and (row.quiet or 0) <= now:
             db.execute(update(trouble).where(trouble.c.key == key).values(text=text, told=now))
-            say.append(f"还没好：{text}")
+            say.append(f"未恢复：{text}")
         elif row.text != text:
             db.execute(update(trouble).where(trouble.c.key == key).values(text=text))
     for row in old.values():
@@ -38,7 +38,7 @@ def settle(db, found: dict[str, str], failed: list[str] = ()) -> list[str]:
         db.execute(delete(trouble).where(trouble.c.key == row.key))
         db.execute(insert(past).values(text=row.text, since=row.since, ended=now))
         db.execute(delete(past).where(past.c.ended < now - KEEP * DAY * 1000))
-        say.append(f"已经好了：{row.text}")
+        say.append(f"已恢复：{row.text}")
     return say
 
 
@@ -94,10 +94,10 @@ class Certs:
             try:
                 left = days_left(host, port)
             except ssl.SSLCertVerificationError as e:
-                out[key] = f"{host} 的证书不对：{e.verify_message}"
+                out[key] = f"{host} 的证书无效：{e.verify_message}"
             except OSError as e:  # 有的服务器从里面连不到自己的公网地址，不当成问题
                 log.info("没查到 %s 的证书：%s", host, type(e).__name__)
             else:
                 if left < days:
-                    out[key] = f"{host} 的证书还有 {left:.0f} 天到期"
+                    out[key] = f"{host} 的证书将在 {left:.0f} 天后到期"
         return out
