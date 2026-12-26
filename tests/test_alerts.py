@@ -55,25 +55,25 @@ def later(site, hours):
 
 
 def test_new_then_daily_then_fixed(round, site, client):
-    assert round({"disk": "硬盘快满"}) == ["硬盘快满"] and site.sent[0][:2] == ([1], "有问题要看")
+    assert round({"disk": "硬盘快满"}) == ["硬盘快满"] and site.sent[0][:2] == ([1], "有新告警")
     assert round({"disk": "硬盘更满了"}) == []
     assert [x["text"] for x in client.get("/alerts").json()["items"]] == ["硬盘更满了"]
     later(site, 25)
-    assert round({"disk": "硬盘更满了"}) == ["还没好：硬盘更满了"]
+    assert round({"disk": "硬盘更满了"}) == ["未恢复：硬盘更满了"]
     assert round({"disk": "硬盘更满了"}) == []
-    assert round({}) == ["已经好了：硬盘更满了"]
+    assert round({}) == ["已恢复：硬盘更满了"]
     assert client.get("/alerts").json() == {"items": []}
 
 
 def test_half_checked_round_does_not_count(round, kit, site):
     """有一个没查成，它原来报的不当成好了，另外说一声它没查成。"""
     round({"other disk": "硬盘快满"})
-    assert round(ZeroDivisionError()) == ["“别的”没查成，看看日志"]
+    assert round(ZeroDivisionError()) == ["“别的”检查失败，请查看日志"]
     assert round(ZeroDivisionError()) == []
     with site.session() as db:
         assert kit.slot("menu.badge", db, Me(["alerts:read"])) == [("alerts", 2)]
         assert kit.slot("menu.badge", db, Me()) == [("alerts", 0)]
-    assert round({}) == ["已经好了：硬盘快满", "已经好了：“别的”没查成，看看日志"]
+    assert round({}) == ["已恢复：硬盘快满", "已恢复：“别的”检查失败，请查看日志"]
 
 
 def test_quiet_for_a_while(round, kit, site, client):
@@ -84,11 +84,11 @@ def test_quiet_for_a_while(round, kit, site, client):
     with site.session() as db:
         assert kit.slot("menu.badge", db, Me(["alerts:read"])) == [("alerts", 1)]
     later(site, 25)
-    assert round({"disk": "硬盘更满了", "mail": "邮件发不出去"}) == ["还没好：邮件发不出去"]
+    assert round({"disk": "硬盘更满了", "mail": "邮件发不出去"}) == ["未恢复：邮件发不出去"]
     client.post("/alerts/quiet", json={"key": "disk", "hours": 0})
-    assert round({"disk": "硬盘更满了", "mail": "邮件发不出去"}) == ["还没好：硬盘更满了"]
+    assert round({"disk": "硬盘更满了", "mail": "邮件发不出去"}) == ["未恢复：硬盘更满了"]
     client.post("/alerts/quiet", json={"key": "disk", "hours": 48})
-    assert round({"mail": "邮件发不出去"}) == ["已经好了：硬盘更满了"]  # 好了还是说一声
+    assert round({"mail": "邮件发不出去"}) == ["已恢复：硬盘更满了"]  # 好了还是说一声
     assert client.post("/alerts/quiet", json={"key": "disk", "hours": 1}).status_code == 404
     assert client.post("/alerts/quiet", json={"key": "mail", "hours": 1}, headers={"x-can": "alerts:read"}).status_code == 403
 
@@ -154,12 +154,12 @@ def test_certs(round, site, monkeypatch):
 
     monkeypatch.setattr(service, "days_left", look)
     site.stored["alerts_sites"] = "https://ok.example.com, https://soon.example.com/x，https://gone.example.com,http://plain.example.com,https://alt.example.com:8443"
-    assert round({}) == ["alt.example.com 的证书还有 5 天到期", "soon.example.com 的证书还有 3 天到期"]
+    assert round({}) == ["alt.example.com 的证书将在 5 天后到期", "soon.example.com 的证书将在 3 天后到期"]
     assert len(asked) == 4 and ("alt.example.com", 8443) in asked
     round({})
     assert len(asked) == 4  # 半天才看一次
     site.stored["alerts_cert_days"] = "4"
-    assert round({}) == ["已经好了：alt.example.com 的证书还有 5 天到期"]
+    assert round({}) == ["已恢复：alt.example.com 的证书将在 5 天后到期"]
 
 
 @pytest.mark.skipif(not shutil.which("openssl"), reason="要用 openssl 做一张证书")
