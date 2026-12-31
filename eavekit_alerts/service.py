@@ -20,7 +20,7 @@ def settle(db, found: dict[str, str], failed: list[str] = ()) -> list[str]:
     说过先不提醒的，到时间之前不再催。
 
     failed 是这一轮没查成的插件，它们原来报的先留着，不当成好了。"""
-    old, now, say = {t.key: t for t in db.execute(select(trouble))}, _ms(), []
+    old, now, say = {t.key: t for t in db.execute(select(trouble).order_by(trouble.c.since, trouble.c.key))}, _ms(), []
     for key, text in found.items():
         key, text = key[:80], text[:500]
         row = old.pop(key, None)
