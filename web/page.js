@@ -26,7 +26,7 @@ export const createNow = host => {
     load: async ({ s }) => { s.now = (await alerts.list()).filter(t => !t.quiet || t.quiet < Date.now()) },
     view: k => k.s.now.length ? [
       h('ul', k.s.now.map(t => k.row(t.key, t.text, `${ago(t.since)}开始`))),
-      host.go && h('div', { class: 'acts' }, k.button('查看告警', () => { k.shut(); host.go('/alerts') }))
+      host.go && h('div', { class: 'acts' }, k.button('查看全部', () => { k.shut(); host.go('/alerts') }))
     ] : !k.strip && k.none('暂无告警')
   })
 }
