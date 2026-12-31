@@ -18,7 +18,7 @@ class Alerts(Plugin):
     title = "告警"
     tags = ("通知", "后台")
     protocol = "0.1"
-    version = "0.2.7"
+    version = "0.2.8"
     project = "eavekit/eavekit-plugin-alerts"
     needs = ("people",)
     metadata = store.meta
