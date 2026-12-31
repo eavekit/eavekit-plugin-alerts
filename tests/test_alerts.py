@@ -110,7 +110,8 @@ def test_remembers_what_got_fixed(round, site, client):
 def test_old_table_goes_on(site):
     """0.1.0 的表直接升上来，里面的问题还在。"""
     with site.session() as db:
-        db.execute(text("CREATE TABLE trouble (key VARCHAR(80) PRIMARY KEY, text VARCHAR(500) NOT NULL, since BIGINT NOT NULL, told BIGINT NOT NULL)"))
+        key = site.eng.dialect.identifier_preparer.quote_identifier("key")
+        db.execute(text(f"CREATE TABLE trouble ({key} VARCHAR(80) PRIMARY KEY, text VARCHAR(500) NOT NULL, since BIGINT NOT NULL, told BIGINT NOT NULL)"))
         db.execute(text("INSERT INTO trouble VALUES ('disk', '硬盘快满', 1, 1)"))
         db.commit()
     Kit(site, [Alerts()]).prepare()
