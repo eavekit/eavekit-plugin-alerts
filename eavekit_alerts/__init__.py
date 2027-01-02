@@ -19,7 +19,7 @@ class Alerts(Plugin):
     title = "告警"
     tags = ("通知", "后台")
     protocol = "0.1"
-    version = "0.2.8"
+    version = "0.2.9"
     project = "eavekit/eavekit-plugin-alerts"
     needs = ("people",)
     metadata = store.meta
@@ -73,7 +73,7 @@ class Alerts(Plugin):
             """一件事几小时内不再提醒，写 0 恢复"""
             if not service.quiet(db, body.key, body.hours):
                 raise Refuse(T("gone"), 404)
-            host.audit(db, me, "alerts.quiet", body.key, f"{body.hours} 小时")  # i18n: 操作记录里的值
+            host.audit(db, me, "alerts.quiet", body.key, T("log.hours", n=body.hours))
             db.commit()
             return {"ok": True}
 

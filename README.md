@@ -94,7 +94,7 @@ import alerts from 'eavekit-alerts-web/page.js'
 
 ## 升级记录
 
-### 0.2.8
+### 0.2.9
 
 各版本的更新内容、升级方法和能否回退，见 [CHANGELOG.md](CHANGELOG.md)。
 

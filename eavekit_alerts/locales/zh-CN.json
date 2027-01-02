@@ -14,5 +14,6 @@
   "still": "未恢复：{text}",
   "fixed": "已恢复：{text}",
   "cert.bad": "{host} 的证书无效：{why}",
-  "cert.soon": "{host} 的证书将在 {left} 天后到期"
+  "cert.soon": "{host} 的证书将在 {left} 天后到期",
+  "log.hours": "{n} 小时"
 }
