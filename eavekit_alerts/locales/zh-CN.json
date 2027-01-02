@@ -1,0 +1,18 @@
+{
+  "plugin.title": "告警",
+  "perm.read": "查看待处理告警",
+  "perm.quiet": "暂停提醒告警",
+  "set.sites": "监测证书的网址",
+  "set.sites.help": "以 https:// 开头，多个用逗号分隔；留空则不监测",
+  "set.cert": "证书到期前提醒天数",
+  "set.cert.help": "0 到 365",
+  "set.subject": "通知的标题",
+  "subject": "有新告警",
+  "task.look": "例行检查",
+  "failed": "“{title}”检查失败，请查看日志",
+  "gone": "告警已恢复",
+  "still": "未恢复：{text}",
+  "fixed": "已恢复：{text}",
+  "cert.bad": "{host} 的证书无效：{why}",
+  "cert.soon": "{host} 的证书将在 {left} 天后到期"
+}
