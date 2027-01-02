@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import delete, func, insert, select, update
 
 from .store import past, trouble
+from .text import T, again, told
 
 log = logging.getLogger("eavekit.alerts")
 DAY = 86_400
@@ -22,23 +23,24 @@ def settle(db, found: dict[str, str], failed: list[str] = ()) -> list[str]:
     failed 是这一轮没查成的插件，它们原来报的先留着，不当成好了。"""
     old, now, say = {t.key: t for t in db.execute(select(trouble).order_by(trouble.c.since, trouble.c.key))}, _ms(), []
     for key, text in found.items():
-        key, text = key[:80], text[:500]
+        key, text = key[:80], text if len(text) <= 500 else text[:500]  # 截过的只剩中文
+        said = told(text)
         row = old.pop(key, None)
         if row is None:
-            db.execute(insert(trouble).values(key=key, text=text, since=now, told=now))
+            db.execute(insert(trouble).values(key=key, text=text, said=said, since=now, told=now))
             say.append(text)
         elif row.told <= now - DAY * 1000 and (row.quiet or 0) <= now:
-            db.execute(update(trouble).where(trouble.c.key == key).values(text=text, told=now))
-            say.append(f"未恢复：{text}")
-        elif row.text != text:
-            db.execute(update(trouble).where(trouble.c.key == key).values(text=text))
+            db.execute(update(trouble).where(trouble.c.key == key).values(text=text, said=said, told=now))
+            say.append(T("still", text=text))
+        elif (row.text, row.said) != (text, said):
+            db.execute(update(trouble).where(trouble.c.key == key).values(text=text, said=said))
     for row in old.values():
         if row.key.startswith(tuple(failed)):  # 编号都以插件名开头
             continue
         db.execute(delete(trouble).where(trouble.c.key == row.key))
-        db.execute(insert(past).values(text=row.text, since=row.since, ended=now))
+        db.execute(insert(past).values(text=row.text, said=row.said, since=row.since, ended=now))
         db.execute(delete(past).where(past.c.ended < now - KEEP * DAY * 1000))
-        say.append(f"已恢复：{row.text}")
+        say.append(T("fixed", text=again(row.text, row.said)))
     return say
 
 
@@ -53,7 +55,7 @@ def count(db) -> int:
 
 def now(db) -> list[dict]:
     at = _ms()
-    return [{"key": t.key, "text": t.text, "since": t.since, "quiet": t.quiet if (t.quiet or 0) > at else None}
+    return [{"key": t.key, "text": again(t.text, t.said), "since": t.since, "quiet": t.quiet if (t.quiet or 0) > at else None}
             for t in db.execute(select(trouble).order_by(trouble.c.since, trouble.c.key))]
 
 
@@ -65,7 +67,7 @@ def quiet(db, key: str, hours: int) -> bool:
 
 def gone(db, limit: int = 50) -> list[dict]:
     """最近好了的，新的在前。"""
-    return [{"text": p.text, "since": p.since, "ended": p.ended} for p in db.execute(select(past).order_by(past.c.ended.desc(), past.c.id.desc()).limit(limit))]
+    return [{"text": again(p.text, p.said), "since": p.since, "ended": p.ended} for p in db.execute(select(past).order_by(past.c.ended.desc(), past.c.id.desc()).limit(limit))]
 
 
 def days_left(host: str, port: int = 443, context: ssl.SSLContext | None = None) -> float:
@@ -94,10 +96,10 @@ class Certs:
             try:
                 left = days_left(host, port)
             except ssl.SSLCertVerificationError as e:
-                out[key] = f"{host} 的证书无效：{e.verify_message}"
+                out[key] = T("cert.bad", host=host, why=e.verify_message)
             except OSError as e:  # 有的服务器从里面连不到自己的公网地址，不当成问题
                 log.info("没查到 %s 的证书：%s", host, type(e).__name__)
             else:
                 if left < days:
-                    out[key] = f"{host} 的证书将在 {left:.0f} 天后到期"
+                    out[key] = T("cert.soon", host=host, left=round(left))
         return out

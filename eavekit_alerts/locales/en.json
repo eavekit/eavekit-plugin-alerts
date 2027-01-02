@@ -1,0 +1,18 @@
+{
+  "plugin.title": "Alerts",
+  "perm.read": "View active alerts",
+  "perm.quiet": "Pause alert reminders",
+  "set.sites": "Sites to check certificates for",
+  "set.sites.help": "Start each with https:// and separate them with commas. Leave empty to turn this off",
+  "set.cert": "Days to warn before a certificate expires",
+  "set.cert.help": "0 to 365",
+  "set.subject": "Notification title",
+  "subject": "New alert",
+  "task.look": "Routine check",
+  "failed": "The check by {title} failed. See the log",
+  "gone": "This alert has already been resolved",
+  "still": "Not resolved yet: {text}",
+  "fixed": "Resolved: {text}",
+  "cert.bad": "The certificate of {host} is invalid: {why}",
+  "cert.soon": "The certificate of {host} expires in {left, plural, one {# day} other {# days}}"
+}

@@ -178,3 +178,14 @@ def test_reads_a_real_certificate(tmp_path):
 
         threading.Thread(target=once, daemon=True).start()
         assert 9 < service.days_left("localhost", server.getsockname()[1], ssl.create_default_context(cafile=str(tmp_path / "c"))) <= 10
+
+
+def test_in_english(round, kit, site, client):
+    """存的是中文，另一种语言放在旁边，谁看就给谁哪种。"""
+    site.languages = ("zh-CN", "en")
+    round(ZeroDivisionError())
+    texts = [client.get("/alerts", headers={"accept-language": x}).json()["items"][0]["text"] for x in ("zh-CN", "en")]
+    assert texts == ["“别的”检查失败，请查看日志", "The check by 别的 failed. See the log"]
+    assert client.post("/alerts/quiet", json={"key": "x", "hours": 1}, headers={"accept-language": "en"}).json()["detail"] == "This alert has already been resolved"
+    round({})
+    assert client.get("/alerts/past", headers={"accept-language": "en"}).json()["items"][0]["text"] == texts[1]
