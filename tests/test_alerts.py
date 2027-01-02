@@ -6,7 +6,7 @@ import threading
 
 import pytest
 from conftest import Me
-from eavekit import Kit, Plugin, check
+from eavekit import Kit, Plugin, check, i18n
 from sqlalchemy import text, update
 
 from eavekit_alerts import Alerts, service, store
@@ -74,6 +74,16 @@ def test_half_checked_round_does_not_count(round, kit, site):
         assert kit.slot("menu.badge", db, Me(["alerts:read"])) == [("alerts", 2)]
         assert kit.slot("menu.badge", db, Me()) == [("alerts", 0)]
     assert round({}) == ["已恢复：硬盘快满", "已恢复：“别的”检查失败，请查看日志"]
+
+
+def test_hours_in_the_log(round, client, site, monkeypatch):
+    """操作日志里的时长，中文和以前一样，英文跟着存。"""
+    said = []
+    monkeypatch.setattr(type(site), "audit", lambda self, db, user, action, target="", detail="", *_: said.append((action, str(detail), i18n.local(detail, "en"))), raising=False)
+    round({"disk": "硬盘快满"})
+    for n in (1, 48):
+        assert client.post("/alerts/quiet", json={"key": "disk", "hours": n}).status_code == 200
+    assert said == [("alerts.quiet", "1 小时", "1 hour"), ("alerts.quiet", "48 小时", "48 hours")]
 
 
 def test_quiet_for_a_while(round, kit, site, client):

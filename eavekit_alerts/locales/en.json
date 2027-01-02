@@ -14,5 +14,6 @@
   "still": "Not resolved yet: {text}",
   "fixed": "Resolved: {text}",
   "cert.bad": "The certificate of {host} is invalid: {why}",
-  "cert.soon": "The certificate of {host} expires in {left, plural, one {# day} other {# days}}"
+  "cert.soon": "The certificate of {host} expires in {left, plural, one {# day} other {# days}}",
+  "log.hours": "{n, plural, one {# hour} other {# hours}}"
 }
